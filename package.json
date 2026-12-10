@@ -1,0 +1,14 @@
+
+{
+  "name": "my-camera-bot",
+  "version": "1.0.0",
+  "description": "Private Telegram camera bot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "telegraf": "^4.16.3"
+  }
+}
