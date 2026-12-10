@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Camera Bot</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #101820;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    h2 { margin: 25px 0; }
+    video {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 18px;
+      background: #222;
+      transform: scaleX(-1);
+    }
+    button {
+      display: block;
+      width: 100%;
+      max-width: 420px;
+      margin: 15px auto;
+      padding: 16px;
+      border: 0;
+      border-radius: 12px;
+      background: #229ED9;
+      color: white;
+      font-size: 17px;
+    }
+    button:disabled { opacity: .5; }
+    #preview { width: 100%; max-width: 420px; border-radius: 18px; }
+    #status { color: #ccc; }
+  </style>
+</head>
+<body>
+
+  <h2>📸 My Camera Bot</h2>
+  <p>الكاميرا الأمامية</p>
+
+  <video id="video" autoplay playsinline hidden></video>
+  <canvas id="canvas" hidden></canvas>
+  <img id="preview" hidden>
+
+  <button id="start">تشغيل الكاميرا</button>
+  <button id="capture" hidden>التقاط صورة</button>
+  <button id="retake" hidden>إعادة التصوير</button>
+  <button id="send" hidden>إرسال الصورة إليّ</button>
+
+  <p id="status">اضغط تشغيل الكاميرا للبدء</p>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const preview = document.getElementById("preview");
+const statusText = document.getElementById("status");
+
+let stream = null;
+let photo = null;
+
+document.getElementById("start").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = stream;
+    video.hidden = false;
+    preview.hidden = true;
+
+    document.getElementById("start").hidden = true;
+    document.getElementById("capture").hidden = false;
+
+    statusText.textContent = "الكاميرا تعمل الآن";
+  } catch (error) {
+    statusText.textContent = "تعذر تشغيل الكاميرا. تحقق من الإذن.";
+  }
+};
+
+document.getElementById("capture").onclick = () => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const ctx = canvas.getContext("2d");
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0);
+
+  photo = canvas.toDataURL("image/jpeg", 0.8);
+
+  preview.src = photo;
+  preview.hidden = false;
+  video.hidden = true;
+
+  stopCamera();
+
+  document.getElementById("capture").hidden = true;
+  document.getElementById("retake").hidden = false;
+  document.getElementById("send").hidden = false;
+
+  statusText.textContent = "راجع الصورة قبل إرسالها";
+};
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+}
+
+document.getElementById("retake").onclick = () => {
+  preview.hidden = true;
+  document.getElementById("retake").hidden = true;
+  document.getElementById("send").hidden = true;
+  document.getElementById("start").hidden = false;
+  statusText.textContent = "يمكنك التقاط صورة جديدة";
+};
+
+document.getElementById("send").onclick = async () => {
+  const btn = document.getElementById("send");
+  btn.disabled = true;
+  statusText.textContent = "جارٍ إرسال الصورة...";
+
+  try {
+    const response = await fetch("/send-photo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        photo: photo,
+        initData: tg.initData
+      })
+    });
+
+    if (!response.ok) throw new Error("Send failed");
+
+    statusText.textContent = "تم إرسال الصورة بنجاح!";
+    tg.HapticFeedback.notificationOccurred("success");
+    document.getElementById("retake").hidden = true;
+    btn.hidden = true;
+  } catch (error) {
+    statusText.textContent = "فشل الإرسال. حاول مجدداً.";
+    btn.disabled = false;
+  }
+};
+
+window.addEventListener("pagehide", stopCamera);
+</script>
+</body>
+</html>
