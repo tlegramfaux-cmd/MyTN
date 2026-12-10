@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Camera</title>
+<style>
+body{background:#101820;color:white;text-align:center;font-family:Arial;padding:20px}
+video{width:100%;max-width:400px;border-radius:15px;transform:scaleX(-1)}
+button{padding:15px;margin:12px;background:#229ed9;color:white;border:0;border-radius:12px;font-size:18px}
+</style>
+</head>
+<body>
+<h2>📸 الكاميرا الأمامية</h2>
+<video id="camera" autoplay playsinline></video>
+<br>
+<button onclick="startCamera()">تشغيل الكاميرا</button>
+<button onclick="takePhoto()">التقاط صورة</button>
+<p id="status">اضغط تشغيل الكاميرا</p>
+<canvas id="canvas" hidden></canvas>
+
+<script>
+let stream;
+
+async function startCamera(){
+try{
+stream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:"user"},audio:false
+});
+document.getElementById("camera").srcObject=stream;
+document.getElementById("status").textContent="الكاميرا تعمل";
+}catch(e){
+document.getElementById("status").textContent="لم يتم السماح بالكاميرا";
+}
+}
+
+function takePhoto(){
+const v=document.getElementById("camera");
+const c=document.getElementById("canvas");
+c.width=v.videoWidth;
+c.height=v.videoHeight;
+c.getContext("2d").drawImage(v,0,0);
+const a=document.createElement("a");
+a.href=c.toDataURL("image/jpeg");
+a.download="photo.jpg";
+a.click();
+document.getElementById("status").textContent="تم التقاط الصورة";
+}
+</script>
+</body>
+</html>
